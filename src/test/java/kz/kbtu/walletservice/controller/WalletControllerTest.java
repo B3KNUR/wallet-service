@@ -83,7 +83,9 @@ class WalletControllerTest {
 
         mockMvc.perform(get("/api/v1/wallets/99"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.title").value("Not found"));
+                .andExpect(jsonPath("$.title").value("Not found"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.detail").value("Wallet with id 99 not found"));
     }
 
     @Test
@@ -95,6 +97,8 @@ class WalletControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"amount\": 500}"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.title").value("Conflict"));
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.detail").exists());
     }
 }

@@ -63,6 +63,7 @@ public class WalletService {
         return walletRepository.findAll(pageable);
     }
 
+    @Transactional
     public Wallet updateStatus(Long id, WalletStatus newStatus) {
         Wallet wallet = getById(id);
 
