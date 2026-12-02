@@ -20,6 +20,7 @@ public class TransferController {
     public TransferController(WalletService walletService, WalletMapper walletMapper) {
         this.walletService = walletService;
         this.walletMapper = walletMapper;
+        System.out.println(walletService.getClass());
     }
 
     @PostMapping

@@ -24,3 +24,55 @@ Open `src/main/resources/application.yml` and switch active profile:
 - `spring.profiles.active: test` -> sets `commission-enabled: false` and uses zero commission.
 
 The application starts successfully in both cases.
+
+## Practice 4
+REST API with DTOs, validation and unified error format; persistence on PostgreSQL with Flyway.
+
+### Endpoints
+| Method | URL | Description | Success |
+|---|---|---|---|
+| POST | `/api/v1/wallets` | Create a wallet | 201 + `Location` |
+| GET | `/api/v1/wallets?page=0&size=20` | List wallets (paged) | 200 |
+| GET | `/api/v1/wallets/{id}` | Get a wallet | 200 |
+| PATCH | `/api/v1/wallets/{id}/status` | Change status (ACTIVE / BLOCKED) | 200 |
+| DELETE | `/api/v1/wallets/{id}` | Close a wallet (balance must be 0) | 204 |
+| POST | `/api/v1/wallets/{id}/deposits` | Deposit money | 200 |
+| POST | `/api/v1/wallets/{id}/withdrawals` | Withdraw money | 200 |
+| POST | `/api/v1/transfers` | Transfer between wallets (with commission) | 200 |
+| GET | `/api/v1/fees?amount=` | Calculate commission | 200 |
+
+### Validation and errors
+- Request DTOs are validated with Bean Validation (`@Valid`); messages are in `ValidationMessages.properties`.
+- All errors are returned as RFC 7807 `ProblemDetail` by `GlobalExceptionHandler`:
+  - 400 — invalid request (list of field errors)
+  - 404 — wallet not found
+  - 409 — business rule violated (insufficient funds, wallet already exists, wallet blocked/closed, currency mismatch)
+  - 500 — unexpected error
+
+### Persistence
+- PostgreSQL 16 in `docker-compose.yml`; connection settings from env variables `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`.
+- Schema is managed only by Flyway (`ddl-auto: validate`):
+  - `V1__init_schema.sql` — `wallets` table, non-negative balance check, one open wallet per user and currency
+  - `V2__seed_data.sql` — demo wallets
+- Layered structure: `web` (controllers, DTOs) → `app` (services) → `domain` (Wallet, rules) → `persistence` (JPA entity, repository); mappers between layers.
+
+### How to run
+```bash
+docker compose up -d
+./mvnw spring-boot:run
+```
+A Postman collection is in `Wallet-Service.postman_collection.json`.
+
+## Practice 5
+- `ServiceLoggingAspect` (`@Around`) logs every call in the service layer (`app` package):
+  method, arguments, execution time; failures are logged as WARN and rethrown.
+- Caching (`@EnableCaching`, in-memory cache `wallets`):
+  - `getById` is cached by wallet id (`@Cacheable`);
+  - `deposit`, `withdraw`, `updateStatus`, `close` evict the wallet (`@CacheEvict`);
+  - `transfer` evicts both wallets (`@Caching`).
+
+### How to check the cache (watch `Hibernate: select` in the console)
+1. `GET /api/v1/wallets/1` → SQL select (cache miss)
+2. `GET /api/v1/wallets/1` again → no select (cache hit)
+3. `POST /api/v1/wallets/1/deposits` `{"amount": 100}` → cache entry evicted
+4. `GET /api/v1/wallets/1` → select again, new balance

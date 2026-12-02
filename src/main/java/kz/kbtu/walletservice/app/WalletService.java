@@ -1,5 +1,6 @@
 package kz.kbtu.walletservice.app;
 
+import kz.kbtu.walletservice.app.config.CacheNames;
 import kz.kbtu.walletservice.app.config.WalletProperties;
 import kz.kbtu.walletservice.domain.WalletStatus;
 import kz.kbtu.walletservice.domain.exception.BusinessRuleException;
@@ -8,6 +9,9 @@ import kz.kbtu.walletservice.domain.exception.WalletNotFoundException;
 import kz.kbtu.walletservice.domain.TransferResult;
 import kz.kbtu.walletservice.domain.Wallet;
 import kz.kbtu.walletservice.domain.WalletRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -52,6 +56,7 @@ public class WalletService {
         return walletRepository.save(wallet);
     }
 
+    @Cacheable(cacheNames = CacheNames.WALLETS, key = "#id")
     @Transactional(readOnly = true)
     public Wallet getById(Long id) {
         return walletRepository.findById(id)
@@ -63,6 +68,7 @@ public class WalletService {
         return walletRepository.findAll(pageable);
     }
 
+    @CacheEvict(cacheNames = CacheNames.WALLETS, key = "#id")
     @Transactional
     public Wallet updateStatus(Long id, WalletStatus newStatus) {
         Wallet wallet = getById(id);
@@ -78,6 +84,7 @@ public class WalletService {
         return walletRepository.save(wallet);
     }
 
+    @CacheEvict(cacheNames = CacheNames.WALLETS, key = "#id")
     @Transactional
     public void close(Long id) {
         Wallet wallet = getById(id);
@@ -95,6 +102,7 @@ public class WalletService {
         walletRepository.save(wallet);
     }
 
+    @CacheEvict(cacheNames = CacheNames.WALLETS, key = "#id")
     @Transactional
     public Wallet deposit(Long id, BigDecimal amount) {
         requirePositive(amount);
@@ -104,6 +112,7 @@ public class WalletService {
         return walletRepository.save(wallet);
     }
 
+    @CacheEvict(cacheNames = CacheNames.WALLETS, key = "#id")
     @Transactional
     public Wallet withdraw(Long id, BigDecimal amount) {
         requirePositive(amount);
@@ -112,6 +121,11 @@ public class WalletService {
         wallet.withdraw(amount);
         return walletRepository.save(wallet);
     }
+
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.WALLETS, key = "#fromId"),
+            @CacheEvict(cacheNames = CacheNames.WALLETS, key = "#toId")
+    })
     @Transactional
     public TransferResult transfer(Long fromId, Long toId, BigDecimal amount) {
         requirePositive(amount);
