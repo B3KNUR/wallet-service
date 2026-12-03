@@ -18,3 +18,16 @@ spring:
     default-property-inclusion: non_null
     deserialization:
       fail-on-unknown-properties: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+api-info:
+  title: Wallet Service API
+  version: v1
+  description: Wallets, deposits, withdrawals and transfers with commission
