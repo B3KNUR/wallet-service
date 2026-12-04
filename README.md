@@ -76,3 +76,23 @@ A Postman collection is in `Wallet-Service.postman_collection.json`.
 2. `GET /api/v1/wallets/1` again → no select (cache hit)
 3. `POST /api/v1/wallets/1/deposits` `{"amount": 100}` → cache entry evicted
 4. `GET /api/v1/wallets/1` → select again, new balance
+
+## Practice 6
+### API documentation
+- springdoc-openapi: Swagger UI at `/swagger-ui.html`, OpenAPI JSON at `/v3/api-docs`.
+- Every endpoint has `@Operation` and `@ApiResponse` including error responses (`ProblemDetail` schema).
+- API title/version/description come from `api-info` in `application.yml`.
+
+### External service call with fallback
+- `GET /api/v1/wallets/{id}/converted?to=USD` — wallet balance in another currency.
+- Rate comes from the Frankfurter API (`FrankfurterExchangeRateClient`, `RestClient`).
+- Settings in `application.yml` (`exchange`): base URL, connect and read timeouts, fallback rates.
+- On any call failure (service down, timeout, 4xx/5xx) the fallback rate from configuration
+  is used and the response has `"fallback": true`. No fallback rate for the pair → 503.
+- Test for the failure path: `FrankfurterExchangeRateClientTest`.
+
+### How to show the fallback
+```bash
+EXCHANGE_BASE_URL=http://localhost:1 ./mvnw spring-boot:run
+```
+Then `GET /api/v1/wallets/1/converted?to=USD` → `"fallback": true` and a WARN line in the log.

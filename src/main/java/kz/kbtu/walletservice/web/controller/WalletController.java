@@ -6,10 +6,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import kz.kbtu.walletservice.web.dto.request.AmountRequest;
 import kz.kbtu.walletservice.web.dto.request.CreateWalletRequest;
 import kz.kbtu.walletservice.web.dto.request.UpdateStatusRequest;
+import kz.kbtu.walletservice.web.dto.response.ConversionResponse;
 import kz.kbtu.walletservice.web.dto.response.PageResponse;
 import kz.kbtu.walletservice.web.dto.response.WalletResponse;
 import kz.kbtu.walletservice.web.mapper.WalletMapper;
@@ -112,6 +114,13 @@ public class WalletController {
                                    @Valid @RequestBody AmountRequest request) {
         Wallet wallet = walletService.withdraw(id, request.amount());
         return walletMapper.toWalletResponse(wallet);
+    }
+
+    @GetMapping("/{id}/converted")
+    public ConversionResponse convert(@PathVariable @Positive Long id,
+                                      @RequestParam @Pattern(regexp = "[A-Za-z]{3}",
+                                              message = "{wallet.currency.pattern}") String to) {
+        return walletMapper.toConversionResponse(walletService.convertBalance(id, to));
     }
 }
 

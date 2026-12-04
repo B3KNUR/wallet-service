@@ -29,6 +29,9 @@ class WalletServiceTest {
     @Mock
     private WalletRepository walletRepository;
 
+    @Mock
+    private ExchangeRateClient exchangeRateClient;
+
     private WalletService walletService;
 
     @BeforeEach
@@ -40,7 +43,7 @@ class WalletServiceTest {
                 new BigDecimal("0"),
                 false
         );
-        walletService = new WalletService(walletRepository, new ZeroCommissionCalculator(), properties);
+        walletService = new WalletService(walletRepository, new ZeroCommissionCalculator(), properties, exchangeRateClient);
     }
 
     @Test

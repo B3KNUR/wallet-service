@@ -2,13 +2,10 @@ package kz.kbtu.walletservice.app;
 
 import kz.kbtu.walletservice.app.config.CacheNames;
 import kz.kbtu.walletservice.app.config.WalletProperties;
-import kz.kbtu.walletservice.domain.WalletStatus;
+import kz.kbtu.walletservice.domain.*;
 import kz.kbtu.walletservice.domain.exception.BusinessRuleException;
 import kz.kbtu.walletservice.domain.exception.WalletAlreadyExistsException;
 import kz.kbtu.walletservice.domain.exception.WalletNotFoundException;
-import kz.kbtu.walletservice.domain.TransferResult;
-import kz.kbtu.walletservice.domain.Wallet;
-import kz.kbtu.walletservice.domain.WalletRepository;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
@@ -18,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Service
 public class WalletService {
@@ -25,13 +23,17 @@ public class WalletService {
     private final WalletRepository walletRepository;
     private final CommissionCalculator commissionCalculator;
     private final WalletProperties walletProperties;
+    private final ExchangeRateClient exchangeRateClient;
+
 
     public WalletService(WalletRepository walletRepository,
                          CommissionCalculator commissionCalculator,
-                         WalletProperties walletProperties) {
+                         WalletProperties walletProperties,
+                         ExchangeRateClient exchangeRateClient) {
         this.walletRepository = walletRepository;
         this.commissionCalculator = commissionCalculator;
         this.walletProperties = walletProperties;
+        this.exchangeRateClient = exchangeRateClient;
     }
 
     @Transactional
@@ -157,6 +159,26 @@ public class WalletService {
         walletRepository.save(to);
 
         return new TransferResult(from, to, amount, fee);
+    }
+
+    public ConversionResult convertBalance(Long id, String targetCurrency) {
+        String to = targetCurrency.toUpperCase();
+
+        if (!walletProperties.allowedCurrencies().contains(to)) {
+            throw new BusinessRuleException(
+                    "Currency " + targetCurrency + " is not allowed. Allowed: " + walletProperties.allowedCurrencies()
+            );
+        }
+
+        Wallet wallet = getById(id);
+
+        ExchangeRate rate = exchangeRateClient.getRate(wallet.getCurrency(), to);
+
+        BigDecimal converted = wallet.getBalance()
+                .multiply(rate.rate())
+                .setScale(2, RoundingMode.HALF_EVEN);
+
+        return new ConversionResult(wallet, rate, converted);
     }
 
     public BigDecimal calculateFee(BigDecimal amount) {

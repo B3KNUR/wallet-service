@@ -31,3 +31,15 @@ api-info:
   title: Wallet Service API
   version: v1
   description: Wallets, deposits, withdrawals and transfers with commission
+
+exchange:
+  base-url: ${EXCHANGE_BASE_URL:https://api.frankfurter.dev/v2}
+  connect-timeout: 2s
+  read-timeout: 3s
+  fallback-rates:
+    kzt-usd: 0.0022
+    usd-kzt: 455
+    kzt-eur: 0.0019
+    eur-kzt: 500
+    usd-eur: 0.92
+    eur-usd: 1.09

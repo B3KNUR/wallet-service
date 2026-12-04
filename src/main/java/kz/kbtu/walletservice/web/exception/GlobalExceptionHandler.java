@@ -1,9 +1,6 @@
 package kz.kbtu.walletservice.web.exception;
 
-import kz.kbtu.walletservice.domain.exception.BusinessRuleException;
-import kz.kbtu.walletservice.domain.exception.InsufficientFundsException;
-import kz.kbtu.walletservice.domain.exception.WalletAlreadyExistsException;
-import kz.kbtu.walletservice.domain.exception.WalletNotFoundException;
+import kz.kbtu.walletservice.domain.exception.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -58,6 +55,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setTitle("Invalid request");
         problem.setProperty("errors", errors);
         return ResponseEntity.badRequest().body(problem);
+    }
+
+    @ExceptionHandler(ExchangeRateUnavailableException.class)
+    public ProblemDetail handleExchangeUnavailable(ExchangeRateUnavailableException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+        problem.setTitle("Exchange rate unavailable");
+        return problem;
     }
 
     @ExceptionHandler(Exception.class)

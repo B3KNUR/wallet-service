@@ -1,9 +1,7 @@
 package kz.kbtu.walletservice.web.mapper;
 
-import kz.kbtu.walletservice.web.dto.response.FeeResponse;
-import kz.kbtu.walletservice.web.dto.response.PageResponse;
-import kz.kbtu.walletservice.web.dto.response.TransferResponse;
-import kz.kbtu.walletservice.web.dto.response.WalletResponse;
+import kz.kbtu.walletservice.domain.ConversionResult;
+import kz.kbtu.walletservice.web.dto.response.*;
 import kz.kbtu.walletservice.domain.TransferResult;
 import kz.kbtu.walletservice.domain.Wallet;
 import org.springframework.data.domain.Page;
@@ -55,6 +53,18 @@ public class WalletMapper {
                 page.getSize(),
                 page.getTotalElements(),
                 page.getTotalPages()
+        );
+    }
+
+    public ConversionResponse toConversionResponse(ConversionResult result) {
+        return new ConversionResponse(
+                result.wallet().getId(),
+                result.rate().from(),
+                result.rate().to(),
+                result.wallet().getBalance(),
+                result.rate().rate(),
+                result.convertedBalance(),
+                result.rate().fallback()
         );
     }
 
