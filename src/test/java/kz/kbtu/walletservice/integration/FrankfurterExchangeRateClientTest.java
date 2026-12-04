@@ -23,8 +23,10 @@ public class FrankfurterExchangeRateClientTest {
                 "http://localhost:1",
                 Duration.ofMillis(500),
                 Duration.ofMillis(500),
-                Map.of("kzt-usd", new BigDecimal("0.0022"))
-        );
+                Map.of("kzt-usd", new BigDecimal("0.0022")),
+                new ExchangeProperties.RetrySettings(2, Duration.ofMillis(10)),
+                new ExchangeProperties.CircuitBreakerSettings(10, 10, 50, Duration.ofSeconds(30), 1)
+                );
         client = new FrankfurterExchangeRateClient(props);
     }
 

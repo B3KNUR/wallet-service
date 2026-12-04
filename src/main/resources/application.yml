@@ -18,6 +18,11 @@ spring:
     default-property-inclusion: non_null
     deserialization:
       fail-on-unknown-properties: true
+  cache:
+    type: caffeine
+    cache-names: wallets
+    caffeine:
+      spec: maximumSize=1000,expireAfterWrite=10m
 
 springdoc:
   api-docs:
@@ -36,6 +41,15 @@ exchange:
   base-url: ${EXCHANGE_BASE_URL:https://api.frankfurter.dev/v2}
   connect-timeout: 2s
   read-timeout: 3s
+  retry:
+    max-attempts: 3
+    wait-duration: 200ms
+  circuit-breaker:
+    sliding-window-size: 4
+    minimum-number-of-calls: 4
+    failure-rate-threshold: 50
+    wait-duration-in-open-state: 30s
+    permitted-calls-in-half-open-state: 2
   fallback-rates:
     kzt-usd: 0.0022
     usd-kzt: 455
