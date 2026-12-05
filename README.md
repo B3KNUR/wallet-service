@@ -96,3 +96,21 @@ A Postman collection is in `Wallet-Service.postman_collection.json`.
 EXCHANGE_BASE_URL=http://localhost:1 ./mvnw spring-boot:run
 ```
 Then `GET /api/v1/wallets/1/converted?to=USD` → `"fallback": true` and a WARN line in the log.
+
+## SIS 3 — Kafka
+- Producer: after a successful transfer `TransferCompletedEvent` is sent to topic `wallet.transfers`,
+  key = sender wallet id (events of one wallet keep their order).
+- Consumer `TransferNotificationConsumer` in its own group `wallet-notifications`.
+- Idempotent: processed `eventId`s are stored in table `processed_events`; duplicates are skipped.
+- Errors: 2 retries, then the message goes to dead-letter topic `wallet.transfers.DLT`.
+- Resilient exchange client: timeouts, retry, circuit breaker, fallback (Resilience4j).
+- Bounded cache: Caffeine, `maximumSize=1000, expireAfterWrite=10m`.
+
+### How to start Kafka locally
+docker compose up -d        # starts PostgreSQL and Kafka (localhost:9092)
+./mvnw spring-boot:run
+
+### Poison-message demo
+docker exec -it wallet-kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic wallet.transfers --property parse.key=true --property key.separator=:
+> 1:this-is-not-json
+docker exec -it wallet-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic wallet.transfers.DLT --from-beginning
