@@ -105,6 +105,6 @@ public class FrankfurterExchangeRateClient implements ExchangeRateClient {
         if (rate == null) {
             throw new ExchangeRateUnavailableException(from, to);
         }
-        return new ExchangeRate(from, to, rate, true);   // true = взято из fallback
+        return new ExchangeRate(from, to, rate, true);
     }
 }
