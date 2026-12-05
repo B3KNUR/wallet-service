@@ -165,7 +165,7 @@ public class WalletService {
         walletRepository.save(to);
 
         transferEventPublisher.publish(new TransferCompletedEvent(
-                UUID.randomUUID(),      // уникальный id события
+                UUID.randomUUID(),
                 fromId,
                 toId,
                 amount,
