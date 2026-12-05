@@ -23,6 +23,15 @@ spring:
     cache-names: wallets
     caffeine:
       spec: maximumSize=1000,expireAfterWrite=10m
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-offset-reset: earliest  
 
 springdoc:
   api-docs:
@@ -57,3 +66,12 @@ exchange:
     eur-kzt: 500
     usd-eur: 0.92
     eur-usd: 1.09
+
+app:
+  kafka:
+    transfers-topic: wallet.transfers
+    transfers-dlt-topic: wallet.transfers.DLT
+    notifications-group: wallet-notifications
+    partitions: 3
+    retry-attempts: 2
+    retry-interval: 1s

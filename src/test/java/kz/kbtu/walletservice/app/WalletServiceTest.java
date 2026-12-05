@@ -32,6 +32,9 @@ class WalletServiceTest {
     @Mock
     private ExchangeRateClient exchangeRateClient;
 
+    @Mock
+    private TransferEventPublisher transferEventPublisher;
+
     private WalletService walletService;
 
     @BeforeEach
@@ -43,7 +46,7 @@ class WalletServiceTest {
                 new BigDecimal("0"),
                 false
         );
-        walletService = new WalletService(walletRepository, new ZeroCommissionCalculator(), properties, exchangeRateClient);
+        walletService = new WalletService(walletRepository, new ZeroCommissionCalculator(), properties, exchangeRateClient, transferEventPublisher);
     }
 
     @Test
@@ -85,6 +88,7 @@ class WalletServiceTest {
         assertThat(to.getBalance()).isEqualByComparingTo("1000");
         verify(walletRepository).save(from);
         verify(walletRepository).save(to);
+        verify(transferEventPublisher).publish(any());
     }
 
     @Test

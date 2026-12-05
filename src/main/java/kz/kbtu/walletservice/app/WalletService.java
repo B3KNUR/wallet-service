@@ -3,6 +3,7 @@ package kz.kbtu.walletservice.app;
 import kz.kbtu.walletservice.app.config.CacheNames;
 import kz.kbtu.walletservice.app.config.WalletProperties;
 import kz.kbtu.walletservice.domain.*;
+import kz.kbtu.walletservice.domain.event.TransferCompletedEvent;
 import kz.kbtu.walletservice.domain.exception.BusinessRuleException;
 import kz.kbtu.walletservice.domain.exception.WalletAlreadyExistsException;
 import kz.kbtu.walletservice.domain.exception.WalletNotFoundException;
@@ -16,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
+import java.util.UUID;
 
 @Service
 public class WalletService {
@@ -24,16 +27,19 @@ public class WalletService {
     private final CommissionCalculator commissionCalculator;
     private final WalletProperties walletProperties;
     private final ExchangeRateClient exchangeRateClient;
+    private final TransferEventPublisher transferEventPublisher;
 
 
     public WalletService(WalletRepository walletRepository,
                          CommissionCalculator commissionCalculator,
                          WalletProperties walletProperties,
-                         ExchangeRateClient exchangeRateClient) {
+                         ExchangeRateClient exchangeRateClient,
+                         TransferEventPublisher transferEventPublisher) {
         this.walletRepository = walletRepository;
         this.commissionCalculator = commissionCalculator;
         this.walletProperties = walletProperties;
         this.exchangeRateClient = exchangeRateClient;
+        this.transferEventPublisher = transferEventPublisher;
     }
 
     @Transactional
@@ -157,6 +163,16 @@ public class WalletService {
 
         walletRepository.save(from);
         walletRepository.save(to);
+
+        transferEventPublisher.publish(new TransferCompletedEvent(
+                UUID.randomUUID(),      // уникальный id события
+                fromId,
+                toId,
+                amount,
+                fee,
+                from.getCurrency(),
+                Instant.now()
+        ));
 
         return new TransferResult(from, to, amount, fee);
     }
