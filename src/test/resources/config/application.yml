@@ -1,0 +1,3 @@
+security:
+  jwt:
+    secret: dGVzdC1vbmx5LWp3dC1rZXktbm90LWZvci1wcm9kISE=

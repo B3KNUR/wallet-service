@@ -179,6 +179,24 @@ docker exec -it wallet-kafka /opt/kafka/bin/kafka-console-consumer.sh \
   --bootstrap-server localhost:9092 --topic wallet.transfers.DLT --from-beginning
 ```
 
+### Practice 7 — Security
+- Users table (Flyway `V4__users.sql`) with roles; demo users seeded with **BCrypt** hashes.
+- `JpaUserDetailsService` loads users from the database; `BCryptPasswordEncoder` checks passwords.
+- `POST /api/auth/login` returns a **JWT** (HS256, 1 h). The signing key comes only from the `JWT_SECRET` environment variable (see `.env.example`).
+- Every request is checked by the OAuth2 Resource Server filter: no / invalid token → **401**.
+- `DELETE /api/v1/wallets/{id}` requires role ADMIN (`@PreAuthorize`): STUDENT → **403**.
+- Open endpoints: login, `/api/v1/status`, Swagger. Swagger has an **Authorize** button for the token.
+- Proof: `WalletControllerTest` (401 / 403 / 204) and the Postman requests.
+
+| User | Password | Role |
+|---|---|---|
+| student | student123 | STUDENT |
+| admin | admin123 | ADMIN |
+
+```bash
+openssl rand -base64 32   # generate JWT_SECRET, put it into .env
+```
+
 ### Practice 8 — Docker
 - **Multi-stage `Dockerfile`:** build stage (Maven + JDK 21) → runtime stage (JRE 21 + jar only), so the final image is small.
 - **`docker-compose.yml`** starts the app with PostgreSQL and Kafka:

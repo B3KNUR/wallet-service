@@ -75,3 +75,13 @@ app:
     partitions: 3
     retry-attempts: 2
     retry-interval: 1s
+
+logging:
+  level:
+    org.apache.kafka: WARN
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+    issuer: wallet-service
+    ttl: 1h
